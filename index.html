@@ -833,17 +833,28 @@ function handleFile(file){
 
 function parseCSVRows(rows){
   const out=[];
-  for(let i=1;i<rows.length;i++){
+  for(let i=0;i<rows.length;i++){
     const r=rows[i];
-    if(!r[0]?.toString().trim()) continue;
-    const q=r[0].toString().trim(),oA=r[1]?.toString().trim()||'',oB=r[2]?.toString().trim()||'';
-    const oC=r[3]?.toString().trim()||'',oD=r[4]?.toString().trim()||'';
-    const ans=(r[5]?.toString().trim()||'').toUpperCase();
+    if(!r||r.length<3) continue;
+    // Phát hiện cột bắt đầu: nếu cột 0 là số thứ tự thì bắt đầu từ cột 1
+    const col0=r[0]?.toString().trim()||'';
+    const col1=r[1]?.toString().trim()||'';
+    // Bỏ qua dòng tiêu đề
+    if(/^(câu hỏi|stt|#|no|question)/i.test(col0)||/^(câu hỏi|stt)/i.test(col1)) continue;
+    // Xác định startCol
+    let sc=0;
+    if((col0===''||(!isNaN(col0)&&col0!==''))&&col1.length>4) sc=1;
+    const q  =(r[sc  ]?.toString().trim()||'');
+    const oA =(r[sc+1]?.toString().trim()||'');
+    const oB =(r[sc+2]?.toString().trim()||'');
+    const oC =(r[sc+3]?.toString().trim()||'');
+    const oD =(r[sc+4]?.toString().trim()||'');
+    const ans=(r[sc+5]?.toString().trim()||'').toUpperCase();
     const aIdx={A:0,B:1,C:2,D:3}[ans];
-    if(!q||!oA||!oB||aIdx===undefined) continue;
+    if(!q||q.length<4||!oA||!oB||aIdx===undefined) continue;
     out.push({q,o:[oA,oB,oC||'—',oD||'—'],a:aIdx});
   }
-  if(out.length===0){setImportMsg('Không có câu hỏi hợp lệ trong file.','error');return;}
+  if(out.length===0){setImportMsg('❌ Không đọc được câu hỏi. Kiểm tra: cột Đáp án đúng phải là A/B/C/D, file đúng định dạng mẫu.','error');return;}
   BANK=out;
   setImportMsg(`✅ Đã nhập ${out.length} câu từ file`,'success');
   renderPreview(out);
