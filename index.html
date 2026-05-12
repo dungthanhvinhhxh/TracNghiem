@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TRACNGHIEM.INFO – Lưu kết quả lên Google Drive</title>
+<link href="https://fonts.googleapis.com/css2?family=Lexend+Deca:wght@400;600;700;800;900&family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://apis.google.com/js/api.js"></script>
+<script src="https://accounts.google.com/gsi/client"></script>
+<style>
+:root{
+  --blue:#1565c0;--blue-dk:#0d47a1;--blue-lt:#e3f2fd;
+  --green:#2e7d32;--green-lt:#e8f5e9;--green-vv:#1db954;
+  --red:#c62828;--red-lt:#ffebee;
+  --amber:#e65100;--amber-lt:#fff8e1;
+  --gray:#607d8b;--gray-lt:#eceff1;
+  --white:#fff;--dark:#102027;--r:12px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Be Vietnam Pro',sans-serif;background:#f0f4f8;color:var(--dark);min-height:100vh}
+
+header{background:linear-gradient(135deg,var(--blue-dk),var(--blue));color:#fff;padding:0 20px;height:60px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 14px rgba(0,0,0,.25);position:sticky;top:0;z-index:100}
+.logo{font-family:'Lexend Deca',sans-serif;font-weight:900;font-size:1.2rem}.logo span{color:#f9c12e}
+.drive-bar{display:flex;align-items:center;gap:10px;font-size:.83rem}
+#user-avatar{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.5);display:none}
+#user-name{opacity:.9;display:none}
+.btn-login-google{display:flex;align-items:center;gap:7px;background:#fff;color:#1565c0;border:none;border-radius:8px;padding:7px 16px;font-family:'Lexend Deca',sans-serif;font-weight:700;font-size:.82rem;cursor:pointer;transition:all .18s}
+.btn-login-google:hover{background:#e3f2fd;transform:translateY(-1px)}
+.btn-logout{background:rgba(255,255,255,.15);color:#fff;border:1.5px solid rgba(255,255,255,.3);border-radius:8px;padding:5px 12px;font-size:.78rem;font-weight:600;cursor:pointer;display:none}
+.btn-logout:hover{background:rgba(255,255,255,.25)}
+
+/* SCREENS */
+.screen{display:none}.screen.active{display:block}
+#screen-setup{min-height:calc(100vh - 60px);display:none;align-items:flex-start;justify-content:center;padding:28px 16px}
+#screen-setup.active{display:flex}
+
+/* SETUP CARD */
+.setup-wrap{width:100%;max-width:700px}
+.card{background:var(--white);border-radius:var(--r);box-shadow:0 2px 12px rgba(0,0,0,.07);padding:24px;margin-bottom:18px}
+.card-title{font-family:'Lexend Deca',sans-serif;font-weight:700;font-size:.95rem;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+
+/* GOOGLE DRIVE STATUS */
+.drive-status{display:flex;align-items:center;gap:12px;padding:14px 18px;border-radius:10px;border:1.5px solid;margin-bottom:18px}
+.drive-status.connected{background:var(--green-lt);border-color:#a5d6a7}
+.drive-status.disconnected{background:var(--amber-lt);border-color:#ffe082}
+.drive-status.loading{background:var(--blue-lt);border-color:#90caf9}
+.ds-icon{font-size:1.6rem}
+.ds-text p{font-weight:600;font-size:.9rem}
+.ds-text small{color:var(--gray);font-size:.78rem}
+.ds-action{margin-left:auto}
+
+/* TABS */
+.tab-bar{display:flex;background:var(--white);border-radius:14px 14px 0 0;border:1.5px solid var(--gray-lt);border-bottom:none;overflow:hidden}
+.tab-btn{flex:1;padding:13px;border:none;background:none;font-family:'Be Vietnam Pro',sans-serif;font-weight:600;font-size:.88rem;cursor:pointer;color:var(--gray);transition:all .2s;border-bottom:3px solid transparent}
+.tab-btn.active{color:var(--blue);border-bottom-color:var(--blue);background:var(--blue-lt)}
+.tab-panel{background:var(--white);border:1.5px solid var(--gray-lt);border-radius:0 0 14px 14px;padding:24px}
+.tab-content{display:none}.tab-content.active{display:block}
+
+/* FORM */
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-weight:600;font-size:.8rem;color:var(--gray);margin-bottom:5px;text-transform:uppercase;letter-spacing:.06em}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:10px 14px;border:2px solid var(--gray-lt);border-radius:9px;font-family:'Be Vietnam Pro',sans-serif;font-size:.93rem;transition:border-color .2s;outline:none}
+.form-group input:focus,.form-group select:focus{border-color:var(--blue)}
+.form-group textarea{min-height:90px;resize:vertical;font-size:.83rem;line-height:1.65}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:7px;font-family:'Lexend Deca',sans-serif;font-weight:700;font-size:.9rem;padding:10px 22px;border-radius:10px;border:none;cursor:pointer;transition:all .18s;text-decoration:none}
+.btn-blue{background:var(--blue);color:#fff;box-shadow:0 3px 14px rgba(21,101,192,.28)}
+.btn-blue:hover{background:var(--blue-dk);transform:translateY(-1px)}
+.btn-blue:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.btn-green{background:var(--green);color:#fff;box-shadow:0 3px 14px rgba(46,125,50,.28)}
+.btn-green:hover{background:#1b5e20;transform:translateY(-1px)}
+.btn-gray{background:var(--gray-lt);color:var(--dark)}
+.btn-gray:hover{background:#cfd8dc}
+.btn-sm{padding:7px 14px;font-size:.8rem;border-radius:8px}
+.btn-full{width:100%;justify-content:center;margin-bottom:10px}
+
+/* QUESTION IMPORT */
+.key-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-bottom:12px}
+.key-item{display:flex;flex-direction:column;align-items:center;gap:2px}
+.key-item label{font-size:.68rem;color:var(--gray);font-weight:600}
+.key-item select{width:100%;padding:4px 2px;border:1.5px solid var(--gray-lt);border-radius:6px;font-size:.76rem;text-align:center;outline:none}
+.key-item select:focus{border-color:var(--blue)}
+.paste-hint{background:var(--blue-lt);border-radius:9px;padding:10px 14px;margin-bottom:10px;font-size:.8rem;color:var(--blue);line-height:1.7}
+.paste-hint code{background:rgba(21,101,192,.12);padding:1px 5px;border-radius:4px;font-family:monospace;font-size:.78rem}
+
+/* EXAM SCREEN */
+.exam-wrap{display:grid;grid-template-columns:1fr 260px;gap:20px;max-width:1160px;margin:0 auto;padding:20px}
+@media(max-width:860px){.exam-wrap{grid-template-columns:1fr}}
+.question-panel{background:var(--white);border-radius:var(--r);padding:26px;box-shadow:0 2px 12px rgba(0,0,0,.07)}
+.q-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:8px}
+.q-id{font-family:'Lexend Deca',sans-serif;font-weight:800;color:var(--blue);background:var(--blue-lt);padding:5px 14px;border-radius:8px;font-size:.95rem}
+.q-prog{font-size:.83rem;color:var(--gray);font-weight:500}
+.q-text{font-size:1.02rem;font-weight:500;line-height:1.75;margin-bottom:22px}
+.options{display:flex;flex-direction:column;gap:11px}
+.option{display:flex;align-items:center;gap:13px;border:2px solid var(--gray-lt);border-radius:12px;padding:13px 17px;cursor:pointer;transition:all .18s;background:var(--white);user-select:none}
+.option:hover{border-color:var(--blue);background:var(--blue-lt)}
+.option.selected{border-color:var(--blue);background:var(--blue-lt)}
+.option.correct{border-color:var(--green);background:var(--green-lt)}
+.option.wrong{border-color:var(--red);background:var(--red-lt)}
+.opt-l{width:33px;height:33px;border-radius:50%;border:2px solid currentColor;display:flex;align-items:center;justify-content:center;font-family:'Lexend Deca',sans-serif;font-weight:700;font-size:.88rem;flex-shrink:0;color:var(--gray);transition:all .18s}
+.option.selected .opt-l{background:var(--blue);border-color:var(--blue);color:#fff}
+.option.correct .opt-l{background:var(--green);border-color:var(--green);color:#fff}
+.option.wrong .opt-l{background:var(--red);border-color:var(--red);color:#fff}
+.opt-text{font-size:.93rem;line-height:1.5}
+.q-nav{display:flex;align-items:center;justify-content:space-between;margin-top:22px;gap:10px;flex-wrap:wrap}
+.btn-nav{display:flex;align-items:center;gap:6px;padding:9px 20px;border-radius:10px;border:2px solid var(--gray-lt);background:var(--white);font-family:'Be Vietnam Pro',sans-serif;font-weight:600;font-size:.88rem;cursor:pointer;transition:all .18s;color:var(--dark)}
+.btn-nav:hover{border-color:var(--blue);color:var(--blue);background:var(--blue-lt)}
+.btn-nav:disabled{opacity:.4;cursor:not-allowed}
+.btn-flag{width:100%;padding:8px;border-radius:9px;border:2px solid var(--gray-lt);background:var(--white);font-family:'Be Vietnam Pro',sans-serif;font-weight:600;font-size:.83rem;cursor:pointer;transition:all .18s;color:var(--gray);display:flex;align-items:center;justify-content:center;gap:6px;margin-top:4px}
+.btn-flag:hover{border-color:var(--amber);color:var(--amber)}
+.btn-flag.active{border-color:var(--amber);background:var(--amber-lt);color:var(--amber)}
+
+/* SIDEBAR */
+.sidebar{display:flex;flex-direction:column;gap:14px}
+.sc{background:var(--white);border-radius:var(--r);padding:18px;box-shadow:0 2px 12px rgba(0,0,0,.07)}
+.sc h3{font-family:'Lexend Deca',sans-serif;font-weight:700;font-size:.82rem;color:var(--gray);text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px}
+.info-row{display:flex;gap:7px;font-size:.83rem;margin-bottom:5px}
+.info-lbl{color:var(--gray);font-weight:500;flex-shrink:0}
+.info-val{font-weight:600;word-break:break-word}
+.prog-wrap{margin-top:4px}
+.prog-lbl{display:flex;justify-content:space-between;font-size:.78rem;color:var(--gray);margin-bottom:5px}
+.prog-bar{height:7px;background:var(--gray-lt);border-radius:100px;overflow:hidden}
+.prog-fill{height:100%;background:var(--blue);border-radius:100px;transition:width .3s}
+.omr-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.omr-btn{aspect-ratio:1;border-radius:7px;border:none;cursor:pointer;font-family:'Lexend Deca',sans-serif;font-weight:700;font-size:.72rem;transition:all .15s;background:var(--gray-lt);color:var(--gray)}
+.omr-btn:hover{background:var(--blue-lt);color:var(--blue)}
+.omr-btn.current{background:var(--blue);color:#fff}
+.omr-btn.answered{background:#bbdefb;color:var(--blue-dk)}
+.omr-btn.answered.current{background:var(--blue);color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.leg-item{display:flex;align-items:center;gap:4px;font-size:.7rem;color:var(--gray)}
+.leg-dot{width:10px;height:10px;border-radius:3px}
+
+/* RESULT */
+#screen-result{max-width:700px;margin:0 auto;padding:36px 16px}
+.result-card{background:var(--white);border-radius:20px;padding:36px;box-shadow:0 4px 24px rgba(0,0,0,.1);text-align:center}
+.result-ring{width:150px;height:150px;border-radius:50%;margin:0 auto 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:8px solid}
+.result-ring.pass{border-color:var(--green);background:var(--green-lt)}
+.result-ring.fail{border-color:var(--red);background:var(--red-lt)}
+.r-num{font-family:'Lexend Deca',sans-serif;font-weight:900;font-size:2.6rem;line-height:1}
+.r-den{font-size:.82rem;color:var(--gray)}
+.r-grade{font-family:'Lexend Deca',sans-serif;font-weight:800;font-size:1.4rem;margin-bottom:4px}
+.r-verdict{color:var(--gray);font-size:.92rem;margin-bottom:20px}
+.r-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+.rstat{background:var(--gray-lt);border-radius:11px;padding:13px}
+.rstat strong{display:block;font-family:'Lexend Deca',sans-serif;font-weight:800;font-size:1.3rem;margin-bottom:2px}
+.rstat.c strong{color:var(--green)}.rstat.w strong{color:var(--red)}
+.rstat span{font-size:.73rem;color:var(--gray)}
+.r-time{font-size:.8rem;color:var(--gray);margin-bottom:18px}
+
+/* DRIVE SAVE STATUS */
+.drive-save{border-radius:10px;padding:13px 16px;font-size:.85rem;font-weight:500;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.drive-save.saving{background:var(--blue-lt);color:var(--blue)}
+.drive-save.saved{background:var(--green-lt);color:var(--green)}
+.drive-save.error{background:var(--red-lt);color:var(--red)}
+.drive-save.warn{background:var(--amber-lt);color:var(--amber)}
+
+/* HISTORY TABLE */
+.hist-table{width:100%;border-collapse:collapse;font-size:.82rem;margin-top:10px}
+.hist-table th{background:var(--gray-lt);padding:8px 10px;text-align:left;font-weight:600;color:var(--gray);position:sticky;top:0}
+.hist-table td{padding:8px 10px;border-bottom:1px solid var(--gray-lt)}
+.hist-table tr:last-child td{border-bottom:none}
+.hist-table tr:hover td{background:#f5f8ff}
+.hist-scroll{max-height:240px;overflow-y:auto;border:1.5px solid var(--gray-lt);border-radius:10px}
+.badge{display:inline-block;padding:2px 8px;border-radius:6px;font-size:.72rem;font-weight:700}
+.badge-pass{background:var(--green-lt);color:var(--green)}
+.badge-fail{background:var(--red-lt);color:var(--red)}
+
+/* MODAL */
+.modal-ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:200;backdrop-filter:blur(3px)}
+.modal-ov.open{display:flex}
+.modal{background:var(--white);border-radius:20px;padding:34px 30px;max-width:420px;width:90%;text-align:center;box-shadow:0 8px 40px rgba(0,0,0,.2)}
+.modal h2{font-family:'Lexend Deca',sans-serif;font-weight:800;font-size:1.25rem;margin-bottom:8px}
+.modal p{color:var(--gray);font-size:.9rem;margin-bottom:20px;line-height:1.6}
+.modal-btns{display:flex;gap:11px;justify-content:center}
+.btn-cancel{padding:10px 24px;border:2px solid var(--gray-lt);border-radius:10px;background:var(--white);font-family:'Be Vietnam Pro',sans-serif;font-weight:600;cursor:pointer;color:var(--gray)}
+.btn-confirm{padding:10px 24px;border:none;border-radius:10px;background:var(--green);color:#fff;font-family:'Lexend Deca',sans-serif;font-weight:700;cursor:pointer}
+
+/* SETUP NOTE */
+.setup-note{background:#fff8e1;border:1.5px solid #ffe082;border-radius:10px;padding:14px 16px;font-size:.82rem;line-height:1.75;color:#5d4037;margin-bottom:16px}
+.setup-note h4{font-family:'Lexend Deca',sans-serif;font-weight:700;color:var(--amber);margin-bottom:6px;font-size:.88rem}
+.setup-note ol{padding-left:18px}
+.setup-note li{margin-bottom:3px}
+.setup-note code{background:rgba(0,0,0,.07);padding:1px 5px;border-radius:4px;font-family:monospace;font-size:.78rem}
+
+/* TIMER */
+#timer-box{background:rgba(255,255,255,.15);border:1.5px solid rgba(255,255,255,.3);border-radius:8px;padding:5px 13px;font-weight:700;font-size:.95rem;font-family:'Lexend Deca',sans-serif;display:none}
+#timer-box.urgent{background:rgba(198,40,40,.4);border-color:#ff5252;animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.fade-in{animation:fadeUp .3s ease both}
+.review-banner{background:var(--amber);color:var(--dark);padding:9px 20px;text-align:center;font-weight:700;font-size:.86rem;position:sticky;top:60px;z-index:99;display:none}
+</style>
+</head>
+<body>
+
+<!-- ══════ HEADER ══════ -->
+<header>
+  <div class="logo">TRACNGHIEM<span>.INFO</span></div>
+  <div class="drive-bar">
+    <div id="timer-box">⏱ <span id="timer-display">40:00</span></div>
+    <img id="user-avatar" alt="avatar">
+    <span id="user-name"></span>
+    <button class="btn-login-google" id="btn-login" onclick="signIn()">
+      <svg width="16" height="16" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+      Đăng nhập Google
+    </button>
+    <button class="btn-logout" id="btn-logout" onclick="signOut()">Đăng xuất</button>
+  </div>
+</header>
+
+<div class="review-banner" id="review-banner">📋 Chế độ xem lại — <span style="color:var(--green)">xanh</span> = đúng · <span style="color:var(--red)">đỏ</span> = sai</div>
+
+<!-- ══════════════════════════════════════
+     SCREEN: SETUP
+══════════════════════════════════════ -->
+<div id="screen-setup" class="screen active">
+  <div class="setup-wrap fade-in">
+
+    <div style="text-align:center;margin-bottom:18px">
+      <div style="font-size:2rem;margin-bottom:6px">📝</div>
+      <h1 style="font-family:'Lexend Deca',sans-serif;font-weight:900;font-size:1.65rem;color:var(--blue-dk)">Chuẩn bị bài thi</h1>
+    </div>
+
+    <!-- GOOGLE DRIVE STATUS -->
+    <div class="drive-status disconnected" id="drive-status">
+      <div class="ds-icon">☁️</div>
+      <div class="ds-text">
+        <p id="ds-title">Chưa kết nối Google Drive</p>
+        <small id="ds-sub">Đăng nhập để tự động lưu kết quả lên đám mây</small>
+      </div>
+    </div>
+
+    <!-- SETUP NOTE -->
+    <div class="setup-note" id="setup-note">
+      <h4>⚙️ Hướng dẫn thiết lập Google API (chỉ cần làm 1 lần)</h4>
+      <ol>
+        <li>Vào <strong>console.cloud.google.com</strong> → Tạo project mới</li>
+        <li>Vào <strong>APIs & Services → Library</strong> → Bật <code>Google Drive API</code> và <code>Google Sheets API</code></li>
+        <li>Vào <strong>APIs & Services → Credentials</strong> → Tạo <code>OAuth 2.0 Client ID</code> (loại Web application)</li>
+        <li>Thêm <code>http://localhost</code> và domain của bạn vào <strong>Authorized JavaScript origins</strong></li>
+        <li>Copy <strong>Client ID</strong> và dán vào ô bên dưới</li>
+      </ol>
+    </div>
+
+    <div class="card" style="margin-bottom:18px">
+      <div class="card-title">🔑 Cấu hình Google API</div>
+      <div class="form-group">
+        <label>Google OAuth Client ID</label>
+        <input type="text" id="inp-client-id" placeholder="XXXXXX.apps.googleusercontent.com"
+          value="">
+        <div style="font-size:.75rem;color:var(--gray);margin-top:4px">Lưu trong máy — không gửi đi đâu cả</div>
+      </div>
+      <button class="btn btn-blue btn-sm" onclick="initGoogleAPI()">🔌 Kết nối Google</button>
+      <span id="api-status" style="font-size:.8rem;margin-left:10px;color:var(--gray)"></span>
+    </div>
+
+    <!-- TABS: Import + Login -->
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="switchTab('import')">📥 Câu hỏi</button>
+      <button class="tab-btn" onclick="switchTab('login')">👤 Thông tin & Bắt đầu</button>
+      <button class="tab-btn" onclick="switchTab('history')">📊 Lịch sử điểm</button>
+    </div>
+    <div class="tab-panel">
+
+      <!-- TAB: IMPORT -->
+      <div class="tab-content active" id="tab-import">
+        <div style="margin-bottom:16px">
+          <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+            <button class="btn btn-gray btn-sm" onclick="downloadTemplate()">⬇️ Tải file mẫu Excel</button>
+            <label class="btn btn-gray btn-sm" style="cursor:pointer">📂 Upload Excel/CSV
+              <input type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleFile(this.files[0])">
+            </label>
+          </div>
+          <div class="paste-hint">
+            📌 Hoặc dán text theo dạng:<br>
+            <code>Câu 1: Câu hỏi?</code><br>
+            <code>A. Đáp án A &nbsp; B. Đáp án B &nbsp; C. Đáp án C &nbsp; D. Đáp án D</code><br>
+            <code>Đáp án: B</code>
+          </div>
+          <textarea class="form-group" id="paste-area" style="width:100%;min-height:130px;border:1.5px solid var(--gray-lt);border-radius:9px;padding:11px;font-family:monospace;font-size:.82rem;resize:vertical;outline:none;line-height:1.7" placeholder="Dán câu hỏi vào đây...&#10;&#10;Câu 1: RAM là gì?&#10;A. Bộ nhớ tạm  B. Ổ cứng  C. CPU  D. Card màn hình&#10;Đáp án: A&#10;&#10;Câu 2: CPU viết tắt của?&#10;A. Card màn hình  B. Bộ nhớ  C. Bộ xử lý trung tâm  D. Ổ cứng&#10;Đáp án: C"></textarea>
+          <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+            <button class="btn btn-blue btn-sm" onclick="parseText()">✅ Phân tích & nhập</button>
+            <button class="btn btn-gray btn-sm" onclick="document.getElementById('paste-area').value=''">🗑 Xóa</button>
+          </div>
+          <div id="import-msg" style="font-size:.82rem;margin-top:8px"></div>
+        </div>
+
+        <!-- Preview -->
+        <div id="preview-wrap" style="display:none">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+            <strong style="font-size:.88rem">📋 Xem trước</strong>
+            <span style="background:var(--green-lt);color:var(--green);font-size:.75rem;font-weight:700;padding:3px 10px;border-radius:100px" id="preview-count">0 câu</span>
+          </div>
+          <div style="max-height:180px;overflow-y:auto;border:1.5px solid var(--gray-lt);border-radius:9px">
+            <table style="width:100%;border-collapse:collapse;font-size:.8rem">
+              <thead><tr style="background:var(--gray-lt)"><th style="padding:6px 10px;text-align:left;font-weight:600;color:var(--gray)">#</th><th style="padding:6px 10px;text-align:left;font-weight:600;color:var(--gray)">Câu hỏi</th><th style="padding:6px 10px;font-weight:600;color:var(--gray)">Đáp án</th></tr></thead>
+              <tbody id="preview-tbody"></tbody>
+            </table>
+          </div>
+          <button class="btn btn-green btn-sm" style="margin-top:10px" onclick="switchTab('login')">Tiếp theo →</button>
+        </div>
+      </div>
+
+      <!-- TAB: LOGIN -->
+      <div class="tab-content" id="tab-login">
+        <div id="qbank-login-status" style="background:var(--amber-lt);border:1.5px solid #ffe082;border-radius:9px;padding:11px 14px;font-size:.84rem;font-weight:600;color:var(--amber);margin-bottom:16px">
+          ⚠️ Chưa có câu hỏi — <a href="#" onclick="switchTab('import');return false" style="color:var(--blue)">quay lại nhập câu hỏi</a>
+        </div>
+
+        <div class="form-group">
+          <label>Tên bài thi / môn học</label>
+          <input type="text" id="inp-subject" value="Kiểm tra Tin Học – HK2" placeholder="Kiểm tra Tin Học – HK2 Lớp 12">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div class="form-group">
+            <label>Thời gian (phút)</label>
+            <input type="number" id="inp-duration" value="40" min="5" max="180">
+          </div>
+          <div class="form-group">
+            <label>Mã đề</label>
+            <select id="inp-code">
+              <option value="101">Mã đề 101</option>
+              <option value="102">Mã đề 102</option>
+              <option value="103">Mã đề 103</option>
+            </select>
+          </div>
+        </div>
+        <div style="border-top:1.5px solid var(--gray-lt);margin:14px 0"></div>
+        <div class="form-group">
+          <label>Họ và tên học sinh</label>
+          <input type="text" id="inp-name" placeholder="Nguyễn Văn An" autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label>Lớp</label>
+          <select id="inp-class">
+            <option value="">-- Chọn lớp --</option>
+            <option>6A1</option><option>6A2</option><option>6A3</option>
+            <option>7A1</option><option>7A2</option>
+            <option>8A1</option><option>8A2</option>
+            <option>9A1</option><option>9A2</option>
+            <option>10A1</option><option>10A2</option>
+            <option>11A1</option><option>11A2</option>
+            <option>12A1</option><option>12A2</option><option>12A3</option>
+          </select>
+        </div>
+        <p id="login-err" style="color:var(--red);font-size:.83rem;margin-bottom:8px;display:none">⚠️ Vui lòng điền đầy đủ thông tin!</p>
+        <p id="login-err2" style="color:var(--red);font-size:.83rem;margin-bottom:8px;display:none">⚠️ Chưa có câu hỏi — hãy nhập câu hỏi trước!</p>
+        <button class="btn btn-green btn-full" onclick="startExam()">🚀 Bắt Đầu Làm Bài</button>
+      </div>
+
+      <!-- TAB: HISTORY -->
+      <div class="tab-content" id="tab-history">
+        <div id="history-drive-warn" class="drive-save warn" style="display:none">
+          ☁️ Chưa kết nối Google Drive — điểm chỉ lưu tạm trong phiên này
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+          <strong style="font-size:.88rem">📊 Lịch sử bài đã làm</strong>
+          <button class="btn btn-gray btn-sm" onclick="loadHistory()">🔄 Tải lại</button>
+        </div>
+        <div class="hist-scroll">
+          <table class="hist-table">
+            <thead><tr><th>Học sinh</th><th>Lớp</th><th>Môn</th><th>Điểm</th><th>Ngày</th></tr></thead>
+            <tbody id="history-tbody"></tbody>
+          </table>
+        </div>
+        <div id="history-empty" style="text-align:center;padding:24px;color:var(--gray);font-size:.85rem;display:none">
+          Chưa có bài thi nào được lưu
+        </div>
+      </div>
+
+    </div><!-- /tab-panel -->
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SCREEN: EXAM
+══════════════════════════════════════ -->
+<div id="screen-exam" class="screen">
+  <div class="exam-wrap">
+    <div>
+      <div class="question-panel fade-in">
+        <div class="q-head">
+          <div class="q-id" id="q-id">Câu 1</div>
+          <div class="q-prog" id="q-prog">0 / 0</div>
+        </div>
+        <div class="q-text" id="q-text"></div>
+        <div class="options" id="options"></div>
+        <div class="q-nav">
+          <button class="btn-nav" id="btn-prev" onclick="prevQ()">← Câu trước</button>
+          <button class="btn-flag" id="btn-flag" onclick="toggleFlag()">🚩 Đánh dấu</button>
+          <button class="btn-nav" id="btn-next" onclick="nextQ()">Câu sau →</button>
+        </div>
+        <div style="margin-top:16px;text-align:center">
+          <button class="btn btn-green" onclick="openModal()">✅ Nộp Bài</button>
+        </div>
+      </div>
+    </div>
+    <div class="sidebar">
+      <div class="sc">
+        <h3>Thông tin</h3>
+        <div class="info-row"><span class="info-lbl">Họ tên:</span><span class="info-val" id="si-name">—</span></div>
+        <div class="info-row"><span class="info-lbl">Lớp:</span><span class="info-val" id="si-class">—</span></div>
+        <div class="info-row"><span class="info-lbl">Mã đề:</span><span class="info-val" id="si-code">—</span></div>
+        <div class="info-row"><span class="info-lbl">Môn:</span><span class="info-val" id="si-subj" style="font-size:.78rem">—</span></div>
+        <div class="info-row" id="drive-row" style="display:none"><span class="info-lbl">Drive:</span><span class="info-val" style="color:var(--green);font-size:.78rem">🔗 Đã kết nối</span></div>
+      </div>
+      <div class="sc">
+        <h3>Tiến độ</h3>
+        <div class="prog-wrap">
+          <div class="prog-lbl"><span id="prog-text">0 câu</span><span id="prog-pct">0%</span></div>
+          <div class="prog-bar"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+        </div>
+      </div>
+      <div class="sc">
+        <h3>Bảng câu hỏi</h3>
+        <div class="omr-grid" id="omr-grid"></div>
+        <div class="legend">
+          <div class="leg-item"><div class="leg-dot" style="background:#bbdefb"></div>Đã làm</div>
+          <div class="leg-item"><div class="leg-dot" style="background:var(--blue)"></div>Đang xem</div>
+          <div class="leg-item"><div class="leg-dot" style="background:var(--gray-lt)"></div>Chưa làm</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SCREEN: RESULT
+══════════════════════════════════════ -->
+<div id="screen-result" class="screen">
+  <div id="screen-result-inner">
+    <div class="result-card fade-in">
+      <div class="result-ring" id="result-ring">
+        <div class="r-num" id="r-num">0</div>
+        <div class="r-den">/ 10</div>
+      </div>
+      <div class="r-grade" id="r-grade"></div>
+      <div class="r-verdict" id="r-verdict"></div>
+      <div class="r-stats">
+        <div class="rstat c"><strong id="r-correct">0</strong><span>✅ Đúng</span></div>
+        <div class="rstat w"><strong id="r-wrong">0</strong><span>❌ Sai</span></div>
+        <div class="rstat"><strong id="r-skip">0</strong><span>⬜ Bỏ</span></div>
+      </div>
+      <div class="r-time" id="r-time"></div>
+
+      <!-- Drive save status -->
+      <div class="drive-save saving" id="drive-save-status" style="display:none">
+        <span id="drive-save-icon">⏳</span>
+        <span id="drive-save-msg">Đang lưu lên Google Drive...</span>
+      </div>
+      <div id="drive-link-wrap" style="display:none;margin-bottom:14px">
+        <a id="drive-sheet-link" href="#" target="_blank" class="btn btn-gray btn-sm">📊 Mở bảng điểm trên Drive →</a>
+      </div>
+
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+        <button class="btn btn-gray btn-sm" onclick="showReview()">📋 Xem lại bài</button>
+        <button class="btn btn-blue btn-sm" onclick="resetExam()">🔄 Làm lại</button>
+        <button class="btn btn-gray btn-sm" onclick="goSetup()">📥 Đổi đề</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-ov" id="modal">
+  <div class="modal">
+    <div style="font-size:2.2rem;margin-bottom:8px">📤</div>
+    <h2>Nộp bài thi?</h2>
+    <p>Đã làm <strong id="m-done">0</strong> câu · Còn bỏ trống <strong id="m-skip">0</strong> câu.</p>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">Làm tiếp</button>
+      <button class="btn-confirm" onclick="submitExam()">Nộp bài</button>
+    </div>
+  </div>
+</div>
+
+<!-- xlsx for template download -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<script>
+// ══════════════════════════════════════
+//  CONFIG
+// ══════════════════════════════════════
+const SCOPES = 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/spreadsheets';
+const DRIVE_FOLDER_NAME = 'TRACNGHIEM_DATA';
+const SHEET_NAME = 'bang_diem';
+const LETTERS = ['A','B','C','D','E'];
+
+// ══════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════
+let BANK=[], questions=[], answers=[], flagged=[];
+let current=0, elapsed=0, totalSec=2400, timerInterval=null;
+let reviewMode=false;
+let studentName='', studentClass='', examCode='', subjectName='';
+let gAccessToken=null, gUserInfo=null;
+let driveFolderId=null, sheetId=null;
+let localHistory=[];
+
+// ══════════════════════════════════════
+//  GOOGLE OAUTH (GSI)
+// ══════════════════════════════════════
+let tokenClient=null;
+
+function initGoogleAPI(){
+  const clientId = document.getElementById('inp-client-id').value.trim();
+  if(!clientId){ alert('Vui lòng nhập Google OAuth Client ID!'); return; }
+  localStorage.setItem('gClientId', clientId);
+
+  const status = document.getElementById('api-status');
+  status.textContent='Đang khởi tạo...';
+
+  try{
+    tokenClient = google.accounts.oauth2.initTokenClient({
+      client_id: clientId,
+      scope: SCOPES,
+      callback: handleToken,
+    });
+    status.textContent='✅ Sẵn sàng — nhấn "Đăng nhập Google" trên thanh tiêu đề';
+    status.style.color='var(--green)';
+    document.getElementById('btn-login').style.display='flex';
+  } catch(e){
+    status.textContent='❌ Lỗi: '+e.message;
+    status.style.color='var(--red)';
+  }
+}
+
+function signIn(){
+  if(!tokenClient){
+    alert('Chưa cấu hình Google API.\nVui lòng nhập Client ID và nhấn "Kết nối Google" trước.');
+    return;
+  }
+  tokenClient.requestAccessToken();
+}
+
+async function handleToken(tokenResp){
+  if(tokenResp.error){ console.error(tokenResp); return; }
+  gAccessToken = tokenResp.access_token;
+
+  // Get user info — thử 2 endpoint để đảm bảo lấy được email
+  try{
+    const r = await fetch('https://www.googleapis.com/oauth2/v3/userinfo',
+      {headers:{Authorization:'Bearer '+gAccessToken}});
+    gUserInfo = await r.json();
+    // Fallback: một số scope trả email ở field khác
+    if(!gUserInfo.email){
+      const r2 = await fetch('https://www.googleapis.com/userinfo/v2/me',
+        {headers:{Authorization:'Bearer '+gAccessToken}});
+      const d2 = await r2.json();
+      gUserInfo.email = d2.email || d2.mail || '';
+      if(!gUserInfo.name) gUserInfo.name = d2.name || '';
+      if(!gUserInfo.picture) gUserInfo.picture = d2.picture || '';
+    }
+  } catch(e){ console.error('Lỗi lấy thông tin user:',e); }
+
+  const displayEmail = gUserInfo.email || gUserInfo.name || 'tài khoản Google';
+  const displayName  = gUserInfo.name  || gUserInfo.email || 'Người dùng';
+
+  // Update UI
+  if(gUserInfo.picture){
+    document.getElementById('user-avatar').src=gUserInfo.picture;
+    document.getElementById('user-avatar').style.display='block';
+  }
+  document.getElementById('user-name').textContent=displayName;
+  document.getElementById('user-name').style.display='inline';
+  document.getElementById('btn-login').style.display='none';
+  document.getElementById('btn-logout').style.display='inline-block';
+
+  updateDriveStatus('connected','✅ Đã kết nối Google Drive','Kết quả sẽ tự động lưu lên '+displayEmail);
+  document.getElementById('drive-row').style.display='flex';
+
+  // Setup Drive folder + Sheet
+  await ensureDriveFolder();
+  await ensureSheet();
+  loadHistory();
+}
+
+function signOut(){
+  gAccessToken=null; gUserInfo=null; driveFolderId=null; sheetId=null;
+  document.getElementById('user-avatar').style.display='none';
+  document.getElementById('user-name').style.display='none';
+  document.getElementById('btn-login').style.display='flex';
+  document.getElementById('btn-logout').style.display='none';
+  document.getElementById('drive-row').style.display='none';
+  updateDriveStatus('disconnected','Chưa kết nối Google Drive','Đăng nhập để lưu kết quả lên đám mây');
+  google.accounts.oauth2.revoke(gAccessToken);
+}
+
+function updateDriveStatus(type,title,sub){
+  const el=document.getElementById('drive-status');
+  el.className='drive-status '+type;
+  const icons={connected:'✅',disconnected:'☁️',loading:'⏳'};
+  el.innerHTML=`<div class="ds-icon">${icons[type]||'☁️'}</div>
+    <div class="ds-text"><p id="ds-title">${title}</p><small id="ds-sub">${sub}</small></div>`;
+}
+
+// ══════════════════════════════════════
+//  DRIVE HELPERS
+// ══════════════════════════════════════
+async function driveReq(path, method='GET', body=null, params=''){
+  const url=`https://www.googleapis.com/drive/v3${path}${params?'?'+params:''}`;
+  const opts={method,headers:{Authorization:'Bearer '+gAccessToken,'Content-Type':'application/json'}};
+  if(body) opts.body=JSON.stringify(body);
+  const r=await fetch(url,opts);
+  return r.json();
+}
+
+async function sheetsReq(path,method='GET',body=null){
+  const url=`https://sheets.googleapis.com/v4/spreadsheets${path}`;
+  const opts={method,headers:{Authorization:'Bearer '+gAccessToken,'Content-Type':'application/json'}};
+  if(body) opts.body=JSON.stringify(body);
+  const r=await fetch(url,opts);
+  return r.json();
+}
+
+async function ensureDriveFolder(){
+  // Search for existing folder
+  const q=encodeURIComponent(`name='${DRIVE_FOLDER_NAME}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
+  const res=await driveReq('/files','GET',null,`q=${q}&fields=files(id,name)`);
+  if(res.files && res.files.length>0){
+    driveFolderId=res.files[0].id;
+  } else {
+    // Create folder
+    const r=await driveReq('/files','POST',{
+      name:DRIVE_FOLDER_NAME,
+      mimeType:'application/vnd.google-apps.folder'
+    });
+    driveFolderId=r.id;
+  }
+}
+
+async function ensureSheet(){
+  // Search for existing sheet in folder
+  const q=encodeURIComponent(`name='${SHEET_NAME}' and '${driveFolderId}' in parents and trashed=false`);
+  const res=await driveReq('/files','GET',null,`q=${q}&fields=files(id,name,webViewLink)`);
+
+  if(res.files && res.files.length>0){
+    sheetId=res.files[0].id;
+  } else {
+    // Create Google Sheet
+    const r=await fetch('https://sheets.googleapis.com/v4/spreadsheets',{
+      method:'POST',
+      headers:{Authorization:'Bearer '+gAccessToken,'Content-Type':'application/json'},
+      body:JSON.stringify({
+        properties:{title:SHEET_NAME},
+        sheets:[{properties:{title:'Bảng điểm'}}]
+      })
+    });
+    const data=await r.json();
+    sheetId=data.spreadsheetId;
+
+    // Move to folder
+    await driveReq('/files/'+sheetId,'PATCH',null,`addParents=${driveFolderId}&fields=id`);
+
+    // Add header row
+    await sheetsReq('/'+sheetId+'/values/A1:H1:append',
+      'POST',
+      {values:[['Họ tên','Lớp','Môn học','Mã đề','Điểm (10)','Đúng','Sai','Ngày thi']]}
+    +'?valueInputOption=RAW');
+
+    // Bold header
+    await sheetsReq('/'+sheetId+':batchUpdate','POST',{
+      requests:[{repeatCell:{range:{sheetId:0,startRowIndex:0,endRowIndex:1},
+        cell:{userEnteredFormat:{textFormat:{bold:true},backgroundColor:{red:.23,green:.47,blue:.75}}},
+        fields:'userEnteredFormat'}}]
+    });
+  }
+}
+
+// ══════════════════════════════════════
+//  SAVE RESULT TO DRIVE
+// ══════════════════════════════════════
+async function saveResultToDrive(result){
+  if(!gAccessToken){
+    showDriveSave('warn','☁️ Không có kết nối Drive — kết quả chỉ lưu tạm');
+    return;
+  }
+  showDriveSave('saving','⏳ Đang lưu lên Google Drive...');
+
+  try{
+    // 1. Append to Sheet
+    const row=[[
+      result.name, result.cls, result.subject, result.code,
+      result.score, result.correct, result.wrong,
+      new Date().toLocaleDateString('vi-VN')
+    ]];
+    await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/A:H:append?valueInputOption=RAW`,{
+      method:'POST',
+      headers:{Authorization:'Bearer '+gAccessToken,'Content-Type':'application/json'},
+      body:JSON.stringify({values:row})
+    });
+
+    // 2. Save detailed JSON file
+    const jsonContent=JSON.stringify({
+      ...result,
+      timestamp:new Date().toISOString(),
+      detail: questions.map((q,i)=>({
+        question:q.q,
+        studentAnswer:answers[i]>=0?LETTERS[answers[i]]:null,
+        correctAnswer:LETTERS[q.a],
+        isCorrect:answers[i]===q.a
+      }))
+    }, null, 2);
+
+    const fname=`${result.name.replace(/\s+/g,'_')}_${new Date().toISOString().slice(0,10)}.json`;
+    const boundary='batch_boundary_xyz';
+    const multipart=`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n`+
+      JSON.stringify({name:fname,parents:[driveFolderId],mimeType:'application/json'})+
+      `\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n`+
+      jsonContent+`\r\n--${boundary}--`;
+
+    await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',{
+      method:'POST',
+      headers:{Authorization:'Bearer '+gAccessToken,'Content-Type':`multipart/related; boundary="${boundary}"`},
+      body:multipart
+    });
+
+    showDriveSave('saved','✅ Đã lưu lên Google Drive thành công!');
+
+    // Show link to sheet
+    const sheetLink=`https://docs.google.com/spreadsheets/d/${sheetId}/edit`;
+    document.getElementById('drive-sheet-link').href=sheetLink;
+    document.getElementById('drive-link-wrap').style.display='block';
+
+    // Update local history
+    localHistory.unshift(result);
+  } catch(e){
+    showDriveSave('error','❌ Lỗi khi lưu: '+e.message);
+    console.error(e);
+  }
+}
+
+function showDriveSave(type, msg){
+  const el=document.getElementById('drive-save-status');
+  el.className='drive-save '+type;
+  el.style.display='flex';
+  el.children[1].textContent=msg;
+  const icons={saving:'⏳',saved:'✅',error:'❌',warn:'⚠️'};
+  el.children[0].textContent=icons[type]||'';
+}
+
+// ══════════════════════════════════════
+//  LOAD HISTORY from Sheet
+// ══════════════════════════════════════
+async function loadHistory(){
+  const tbody=document.getElementById('history-tbody');
+  const empty=document.getElementById('history-empty');
+
+  if(!gAccessToken || !sheetId){
+    document.getElementById('history-drive-warn').style.display='flex';
+    tbody.innerHTML='';
+    if(localHistory.length===0){empty.style.display='block';return;}
+    localHistory.forEach(r=>{
+      const tr=document.createElement('tr');
+      tr.innerHTML=`<td>${r.name}</td><td>${r.cls}</td><td>${r.subject}</td>
+        <td><span class="badge ${parseFloat(r.score)>=5?'badge-pass':'badge-fail'}">${r.score}</span></td>
+        <td>${new Date().toLocaleDateString('vi-VN')}</td>`;
+      tbody.appendChild(tr);
+    });
+    empty.style.display='none';
+    return;
+  }
+  document.getElementById('history-drive-warn').style.display='none';
+
+  try{
+    const res=await fetch(
+      `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/A2:H?majorDimension=ROWS`,
+      {headers:{Authorization:'Bearer '+gAccessToken}});
+    const data=await res.json();
+    const rows=(data.values||[]).reverse();
+    tbody.innerHTML='';
+    if(rows.length===0){empty.style.display='block';return;}
+    empty.style.display='none';
+    rows.forEach(r=>{
+      const sc=parseFloat(r[4])||0;
+      const tr=document.createElement('tr');
+      tr.innerHTML=`<td>${r[0]||'—'}</td><td>${r[1]||'—'}</td><td>${r[2]||'—'}</td>
+        <td><span class="badge ${sc>=5?'badge-pass':'badge-fail'}">${r[4]||'—'}</span></td>
+        <td>${r[7]||'—'}</td>`;
+      tbody.appendChild(tr);
+    });
+  }catch(e){
+    tbody.innerHTML=`<tr><td colspan="5" style="text-align:center;color:var(--red);padding:12px">Lỗi tải dữ liệu: ${e.message}</td></tr>`;
+  }
+}
+
+// ══════════════════════════════════════
+//  IMPORT QUESTIONS
+// ══════════════════════════════════════
+function parseText(){
+  const raw=document.getElementById('paste-area').value.trim();
+  if(!raw){setImportMsg('Chưa có nội dung','warn');return;}
+  const blocks=raw.split(/\n{2,}/);
+  const out=[];
+  for(const blk of blocks){
+    const lines=blk.split('\n').map(l=>l.trim()).filter(Boolean);
+    if(lines.length<2) continue;
+    const qLine=lines[0].replace(/^(câu\s*\d+\s*[:.)]\s*)/i,'').trim();
+    const rest=lines.slice(1).join('  ');
+    const getOpt=l=>{const re=new RegExp(l+'[.):]\\s*(.+?)(?=\\s+[ABCDE][.):]|\\s*(?:đáp án)|$)','i');const m=rest.match(re);return m?m[1].trim():'';}
+    const oA=getOpt('A'),oB=getOpt('B'),oC=getOpt('C')||'',oD=getOpt('D')||'';
+    const ansMatch=rest.match(/(?:đáp án(?:\s+đúng)?\s*[:.]?\s*)([ABCDE])/i)||lines[lines.length-1].match(/^([ABCDE])$/i);
+    if(!ansMatch||!qLine||!oA||!oB) continue;
+    const aIdx={A:0,B:1,C:2,D:3,E:4}[ansMatch[1].toUpperCase()];
+    if(aIdx===undefined) continue;
+    out.push({q:qLine,o:[oA,oB,oC||'—',oD||'—'],a:aIdx});
+  }
+  if(out.length===0){setImportMsg('Không phân tích được câu nào. Kiểm tra lại định dạng.','error');return;}
+  BANK=out;
+  setImportMsg(`✅ Đã nhập ${out.length} câu hỏi`,'success');
+  renderPreview(out);
+  refreshLoginStatus();
+}
+
+function handleFile(file){
+  if(!file) return;
+  const ext=file.name.split('.').pop().toLowerCase();
+  const reader=new FileReader();
+  if(ext==='csv'){
+    reader.onload=e=>parseCSVRows(e.target.result.split('\n').map(r=>r.split(',').map(c=>c.replace(/^"|"$/g,'').trim())));
+    reader.readAsText(file,'UTF-8');
+  } else {
+    reader.onload=e=>{
+      try{const wb=XLSX.read(e.target.result,{type:'array'});const ws=wb.Sheets[wb.SheetNames[0]];parseCSVRows(XLSX.utils.sheet_to_json(ws,{header:1,defval:''}));}
+      catch(err){setImportMsg('Lỗi đọc file: '+err.message,'error');}
+    };
+    reader.readAsArrayBuffer(file);
+  }
+}
+
+function parseCSVRows(rows){
+  const out=[];
+  for(let i=1;i<rows.length;i++){
+    const r=rows[i];
+    if(!r[0]?.toString().trim()) continue;
+    const q=r[0].toString().trim(),oA=r[1]?.toString().trim()||'',oB=r[2]?.toString().trim()||'';
+    const oC=r[3]?.toString().trim()||'',oD=r[4]?.toString().trim()||'';
+    const ans=(r[5]?.toString().trim()||'').toUpperCase();
+    const aIdx={A:0,B:1,C:2,D:3}[ans];
+    if(!q||!oA||!oB||aIdx===undefined) continue;
+    out.push({q,o:[oA,oB,oC||'—',oD||'—'],a:aIdx});
+  }
+  if(out.length===0){setImportMsg('Không có câu hỏi hợp lệ trong file.','error');return;}
+  BANK=out;
+  setImportMsg(`✅ Đã nhập ${out.length} câu từ file`,'success');
+  renderPreview(out);
+  refreshLoginStatus();
+}
+
+function downloadTemplate(){
+  if(typeof XLSX==='undefined') return;
+  const data=[
+    ['Câu hỏi','Đáp án A','Đáp án B','Đáp án C','Đáp án D','Đáp án đúng (A/B/C/D)'],
+    ['RAM là viết tắt của?','Read Access Memory','Random Access Memory','Read All Memory','Random All Memory','B'],
+    ['CPU có nghĩa là?','Central Power Unit','Computer Power Unit','Central Processing Unit','Computer Processing Unit','C'],
+  ];
+  const ws=XLSX.utils.aoa_to_sheet(data);
+  ws['!cols']=[{wch:40},{wch:22},{wch:22},{wch:22},{wch:22},{wch:18}];
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'CauHoi');
+  XLSX.writeFile(wb,'mau_cau_hoi.xlsx');
+}
+
+function renderPreview(qs){
+  const tbody=document.getElementById('preview-tbody');
+  tbody.innerHTML=qs.map((q,i)=>`<tr>
+    <td style="padding:6px 10px">${i+1}</td>
+    <td style="padding:6px 10px">${q.q}</td>
+    <td style="padding:6px 10px;text-align:center"><span style="background:var(--green-lt);color:var(--green);font-weight:700;padding:2px 8px;border-radius:6px;font-size:.72rem">${LETTERS[q.a]}. ${q.o[q.a]}</span></td>
+  </tr>`).join('');
+  document.getElementById('preview-count').textContent=qs.length+' câu';
+  document.getElementById('preview-wrap').style.display='block';
+}
+
+function setImportMsg(msg,type){
+  const el=document.getElementById('import-msg');
+  const colors={success:'var(--green)',error:'var(--red)',warn:'var(--amber)'};
+  el.style.color=colors[type]||'var(--gray)';
+  el.textContent=msg;
+}
+
+function refreshLoginStatus(){
+  const n=BANK.length;
+  const el=document.getElementById('qbank-login-status');
+  if(n>0){
+    el.style.background='var(--green-lt)';el.style.borderColor='#a5d6a7';el.style.color='var(--green)';
+    el.innerHTML=`✅ Đã có <strong>${n}</strong> câu hỏi sẵn sàng`;
+  } else {
+    el.style.background='var(--amber-lt)';el.style.borderColor='#ffe082';el.style.color='var(--amber)';
+    el.innerHTML=`⚠️ Chưa có câu hỏi — <a href="#" onclick="switchTab('import');return false" style="color:var(--blue)">quay lại nhập câu hỏi</a>`;
+  }
+}
+
+// ══════════════════════════════════════
+//  EXAM ENGINE
+// ══════════════════════════════════════
+function shuffle(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b;}
+
+function buildQuestions(){
+  return shuffle(BANK).map(q=>{
+    const idx=shuffle([0,1,2,3].slice(0,q.o.filter(o=>o!=='—').length));
+    return{q:q.q,o:idx.map(i=>q.o[i]),a:idx.indexOf(q.a)};
+  });
+}
+
+function startExam(){
+  studentName=document.getElementById('inp-name').value.trim();
+  studentClass=document.getElementById('inp-class').value;
+  examCode=document.getElementById('inp-code').value;
+  subjectName=document.getElementById('inp-subject').value.trim()||'Trắc nghiệm';
+  const dur=parseInt(document.getElementById('inp-duration').value)||40;
+
+  document.getElementById('login-err').style.display='none';
+  document.getElementById('login-err2').style.display='none';
+  if(!studentName||!studentClass){document.getElementById('login-err').style.display='block';return;}
+  if(BANK.length===0){document.getElementById('login-err2').style.display='block';return;}
+
+  totalSec=dur*60; elapsed=0; reviewMode=false; current=0;
+  questions=buildQuestions();
+  answers=new Array(questions.length).fill(-1);
+  flagged=new Array(questions.length).fill(false);
+
+  document.getElementById('si-name').textContent=studentName;
+  document.getElementById('si-class').textContent=studentClass;
+  document.getElementById('si-code').textContent='Mã '+examCode;
+  document.getElementById('si-subj').textContent=subjectName;
+  document.getElementById('timer-box').style.display='block';
+  document.getElementById('review-banner').style.display='none';
+  document.getElementById('drive-save-status').style.display='none';
+  document.getElementById('drive-link-wrap').style.display='none';
+
+  buildOMR(); renderQuestion(); startTimer();
+  showScreen('exam');
+}
+
+function startTimer(){
+  clearInterval(timerInterval);
+  let rem=totalSec;
+  updateTimer(rem);
+  timerInterval=setInterval(()=>{rem--;elapsed++;updateTimer(rem);if(rem<=0){clearInterval(timerInterval);submitExam();}},1000);
+}
+function updateTimer(s){
+  const m=String(Math.floor(s/60)).padStart(2,'0'),sec=String(s%60).padStart(2,'0');
+  document.getElementById('timer-display').textContent=m+':'+sec;
+  document.getElementById('timer-box').classList.toggle('urgent',s<=300);
+}
+
+function renderQuestion(){
+  const q=questions[current],ans=answers[current];
+  document.getElementById('q-id').textContent='Câu '+(current+1);
+  document.getElementById('q-text').textContent=q.q;
+  const oc=document.getElementById('options');
+  oc.innerHTML='';
+  q.o.forEach((opt,i)=>{
+    if(opt==='—') return;
+    const div=document.createElement('div');
+    div.className='option';
+    if(reviewMode){if(i===q.a)div.classList.add('correct');else if(i===ans&&ans!==q.a)div.classList.add('wrong');}
+    else if(i===ans) div.classList.add('selected');
+    div.innerHTML=`<div class="opt-l">${LETTERS[i]}</div><div class="opt-text">${opt}</div>`;
+    if(!reviewMode) div.addEventListener('click',()=>selectAnswer(i));
+    oc.appendChild(div);
+  });
+  document.getElementById('btn-prev').disabled=current===0;
+  document.getElementById('btn-next').disabled=current===questions.length-1;
+  const bf=document.getElementById('btn-flag');
+  bf.classList.toggle('active',flagged[current]);
+  bf.textContent=flagged[current]?'🚩 Đã đánh dấu':'🚩 Đánh dấu';
+  bf.style.display=reviewMode?'none':'flex';
+  updateOMR(); updateProgress();
+}
+
+function selectAnswer(i){if(reviewMode)return;answers[current]=i;renderQuestion();}
+function prevQ(){if(current>0){current--;renderQuestion();}}
+function nextQ(){if(current<questions.length-1){current++;renderQuestion();}}
+function toggleFlag(){flagged[current]=!flagged[current];renderQuestion();}
+
+function buildOMR(){
+  const g=document.getElementById('omr-grid');g.innerHTML='';
+  questions.forEach((_,i)=>{const b=document.createElement('button');b.className='omr-btn';b.textContent=i+1;b.onclick=()=>{current=i;renderQuestion();};g.appendChild(b);});
+}
+function updateOMR(){
+  document.querySelectorAll('.omr-btn').forEach((b,i)=>{
+    b.className='omr-btn';
+    if(answers[i]!==-1)b.classList.add('answered');
+    if(i===current)b.classList.add('current');
+  });
+}
+function updateProgress(){
+  const done=answers.filter(a=>a!==-1).length,total=questions.length;
+  const pct=total?Math.round(done/total*100):0;
+  document.getElementById('prog-text').textContent=done+' câu đã làm';
+  document.getElementById('prog-pct').textContent=pct+'%';
+  document.getElementById('prog-fill').style.width=pct+'%';
+  document.getElementById('q-prog').textContent='Đã làm: '+done+' / '+total;
+}
+
+// ══════════════════════════════════════
+//  SUBMIT
+// ══════════════════════════════════════
+function openModal(){
+  const done=answers.filter(a=>a!==-1).length;
+  document.getElementById('m-done').textContent=done;
+  document.getElementById('m-skip').textContent=questions.length-done;
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal(){document.getElementById('modal').classList.remove('open');}
+
+async function submitExam(){
+  clearInterval(timerInterval);
+  closeModal();
+  document.getElementById('timer-box').style.display='none';
+
+  const correct=answers.filter((a,i)=>a===questions[i].a).length;
+  const wrong=answers.filter((a,i)=>a!==-1&&a!==questions[i].a).length;
+  const skip=answers.filter(a=>a===-1).length;
+  const score=(correct/questions.length*10).toFixed(1);
+  const sc=parseFloat(score),pass=sc>=5;
+
+  document.getElementById('result-ring').className='result-ring '+(pass?'pass':'fail');
+  document.getElementById('r-num').textContent=score;
+  document.getElementById('r-grade').textContent=sc>=8?'Giỏi 🌟':sc>=6.5?'Khá 👍':sc>=5?'Trung bình':'Chưa đạt 😔';
+  document.getElementById('r-verdict').textContent=pass?'Chúc mừng! Bạn đã vượt qua bài kiểm tra.':'Cần cố gắng thêm. Hãy ôn luyện và thử lại!';
+  document.getElementById('r-correct').textContent=correct;
+  document.getElementById('r-wrong').textContent=wrong;
+  document.getElementById('r-skip').textContent=skip;
+  const m=Math.floor(elapsed/60),s=elapsed%60;
+  document.getElementById('r-time').textContent=`⏱ ${m} phút ${s} giây  ·  ${studentName} – Lớp ${studentClass}  ·  ${subjectName}`;
+
+  showScreen('result');
+
+  // Save to Drive
+  const result={name:studentName,cls:studentClass,subject:subjectName,code:'Mã '+examCode,score,correct,wrong,skip};
+  await saveResultToDrive(result);
+}
+
+function showReview(){
+  reviewMode=true;current=0;
+  document.getElementById('review-banner').style.display='block';
+  document.getElementById('timer-box').style.display='none';
+  showScreen('exam');renderQuestion();
+}
+function resetExam(){
+  reviewMode=false;
+  document.getElementById('review-banner').style.display='none';
+  questions=buildQuestions();
+  answers=new Array(questions.length).fill(-1);
+  flagged=new Array(questions.length).fill(false);
+  current=0;elapsed=0;
+  document.getElementById('timer-box').style.display='block';
+  buildOMR();renderQuestion();startTimer();
+  showScreen('exam');
+}
+function goSetup(){
+  reviewMode=false;
+  document.getElementById('review-banner').style.display='none';
+  document.getElementById('timer-box').style.display='none';
+  clearInterval(timerInterval);
+  showScreen('setup');
+  refreshLoginStatus();
+  loadHistory();
+}
+
+// ══════════════════════════════════════
+//  TABS & SCREENS
+// ══════════════════════════════════════
+function switchTab(name){
+  const tabs=['import','login','history'];
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',tabs[i]===name));
+  tabs.forEach(t=>{document.getElementById('tab-'+t).classList.toggle('active',t===name);});
+  if(name==='login') refreshLoginStatus();
+  if(name==='history') loadHistory();
+}
+
+function showScreen(name){
+  document.querySelectorAll('.screen').forEach(s=>{s.classList.remove('active');s.style.display='';});
+  const el=document.getElementById('screen-'+name);
+  el.classList.add('active');
+  if(name==='setup') el.style.display='flex';
+  window.scrollTo(0,0);
+}
+
+// Restore saved client ID
+window.addEventListener('DOMContentLoaded',()=>{
+  const saved=localStorage.getItem('gClientId');
+  if(saved) document.getElementById('inp-client-id').value=saved;
+});
+</script>
+</body>
+</html>
